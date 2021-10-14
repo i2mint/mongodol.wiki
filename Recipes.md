@@ -50,4 +50,39 @@ for db_name in client:
 # ...
 ```
 
+# Misc
+
+```python
+from operator import itemgetter
+from functools import partial
+
+from mongodol.stores import MongoTupleKeyStore
+from dol import wrap_kvs
+
+def itemsetter(item, key, container_factory=dict):
+    """A (single item) dual of itemgetter. To call repeatedly on the same container, use lambda: mutable_container_reference"""
+    container = container_factory()
+    container[key] = item
+    return container
+
+# Note: Could also add input type validation in data_of_obj
+wrapper = wrap_kvs(
+    data_of_obj=partial(itemsetter, key='wf'),
+    obj_of_data=itemgetter('wf')
+)
+s = wrapper(MongoTupleKeyStore('mongodol', 'test', key_fields=('session', 'block'), data_fields=['wf']))
+
+for k in s:
+    del s[k]
+
+assert list(s) == []
+
+s[123, 45] = [1, 2, 3]
+s[42, 24] = [4, 5, 6, 7]
+
+assert sorted(s) == [(42, 24), (123, 45)]
+assert s[123, 45] == [1, 2, 3]
+assert s[42, 24] == [4, 5, 6, 7]
+```
+
 
